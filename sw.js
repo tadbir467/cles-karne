@@ -7,6 +7,6 @@ self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) =
 // Only this site's own pages: your Google Sheet and rapport.json always come fresh.
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.endsWith("/rapport.json")) return;
+  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.endsWith("/rapport.json") || url.pathname.includes("/demo/")) return;
   e.respondWith(fetch(e.request).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request).then((r) => r || caches.match("index.html"))));
 });
