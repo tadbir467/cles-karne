@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0A0F1C" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Clés Karné" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="icon" href="icon-192.png" />
+<meta name="robots" content="noindex" />
+<title>Tadbir Karné — Générateur de clés (privé)</title>
+<meta name="claude:search" content="Outil privé : on tape un code et il donne une clé à copier. Petite liste des clés déjà faites. Écran sombre." />
+<style>
+  :root { --bg:#0A0F1C; --card:#121A30; --line:#222D4D; --text:#EEF2FF; --muted:#97A3C2; --accent:#567AE2; --good:#5EE3B5; --bad:#FF8A96; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:520px; margin:0 auto; padding:max(28px, env(safe-area-inset-top)) 16px max(48px, env(safe-area-inset-bottom)); display:grid; gap:16px; }
+  h1 { margin:0; font-size:1.6rem; letter-spacing:-.015em; }
+  p { margin:0; }
+  .muted { color:var(--muted); font-size:.9rem; }
+  .card { background:var(--card); border:1px solid #1F2A47; border-radius:18px; padding:18px; display:grid; gap:12px; }
+  label { font-size:.9rem; font-weight:600; }
+  input { width:100%; background:#0F1629; color:var(--text); border:1px solid #2C3960; border-radius:10px; padding:12px; font-size:1.05rem; }
+  input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgb(86 122 226 / .3); }
+  #code { text-transform:uppercase; letter-spacing:.12em; text-align:center; font-size:1.4rem; font-weight:700; }
+  button { border:0; border-radius:12px; padding:13px 14px; font-size:1rem; font-weight:650; color:#fff; background:var(--accent); cursor:pointer; }
+  button.ghost { background:transparent; border:1px solid #2C3960; color:var(--text); }
+  .out { border-radius:14px; padding:14px; display:grid; gap:8px; }
+  .out:empty { display:none; }
+  .out.ok { background:#0F2A22; border:1px solid #1E5A46; }
+  .out.err { background:#2A1620; color:var(--bad); }
+  .out b { font-size:clamp(1.25rem, 7vw, 1.9rem); white-space:nowrap; letter-spacing:.06em; text-align:center; color:var(--good); user-select:all; }
+  .out small { color:var(--muted); }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  ul { list-style:none; margin:0; padding:0; display:grid; }
+  li { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
+  li:first-child { border-top:0; }
+  li small { display:block; color:var(--muted); font-size:.78rem; }
+  li code { color:var(--good); font-size:.85rem; white-space:nowrap; }
+  li.empty { color:var(--muted); font-size:.9rem; }
+  .warn { background:#2A2312; border:1px solid #5A4A1F; color:#FFD08A; border-radius:14px; padding:12px 14px; font-size:.86rem; }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Générateur de clés</h1>
+    <p class="muted">Tadbir Karné · privé, ne le partagez avec personne</p>
+  </div>
+  <section class="card" id="setup" hidden>
+    <b>Première ouverture sur ce téléphone</b>
+    <p class="muted">Collez votre code secret (64 lettres et chiffres), une seule fois. Il reste seulement sur ce téléphone : la page elle-même ne le contient pas.</p>
+    <textarea id="secret" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Collez ici votre code secret" style="width:100%;background:#0F1629;color:var(--text);border:1px solid #2C3960;border-radius:10px;padding:12px;font:14px ui-monospace,monospace"></textarea>
+    <p id="setup-msg" class="out err" hidden></p>
+    <button id="save-secret">Enregistrer sur ce téléphone</button>
+  </section>
+  <section class="card" id="main">
+    <label for="name">Nom du client (pour votre liste)</label>
+    <input id="name" autocomplete="off" placeholder="ex. Hanout Al Amal, Fès" />
+    <label for="code">Code affiché sur son téléphone</label>
+    <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2-Q4XP" />
+    <button id="go">Faire la clé</button>
+    <div id="out" class="out"></div>
+  </section>
+  <section class="card" id="sales-card">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b>Mes ventes (<span id="count">0</span>)</b><button id="export" class="ghost" style="padding:8px 12px;font-size:.85rem">Copier la liste</button></div>
+    <ul id="sales"></ul>
+    <p class="muted" style="font-size:.78rem">La liste reste sur cet appareil seulement. Copiez-la de temps en temps (Notes, WhatsApp à vous-même).</p>
+  </section>
+  <button id="forget" class="ghost" hidden style="font-size:.85rem">Retirer le secret de ce téléphone</button>
+  <p class="warn">Ne partagez jamais votre code secret : celui qui l'a peut faire des clés gratuites. Le lien de cette page seul ne suffit pas.</p>
+</main>
+<script>"use strict";(()=>{var P=new Uint32Array([1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298]);function m(e){let t=new Uint32Array([1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225]),r=e.length,o=new Uint8Array(r+9+63>>6<<6);o.set(e),o[r]=128;let a=r*8,i=new DataView(o.buffer);i.setUint32(o.length-4,a>>>0),i.setUint32(o.length-8,Math.floor(a/4294967296));let s=new Uint32Array(64);for(let f=0;f<o.length;f+=64){for(let c=0;c<16;c++)s[c]=i.getUint32(f+c*4);for(let c=16;c<64;c++){let g=s[c-15],u=s[c-2],S=(g>>>7|g<<25)^(g>>>18|g<<14)^g>>>3,C=(u>>>17|u<<15)^(u>>>19|u<<13)^u>>>10;s[c]=s[c-16]+S+s[c-7]+C|0}let[l,b,p,k,d,h,y,T]=t;for(let c=0;c<64;c++){let g=(d>>>6|d<<26)^(d>>>11|d<<21)^(d>>>25|d<<7),u=d&h^~d&y,S=T+g+u+P[c]+s[c]|0,C=(l>>>2|l<<30)^(l>>>13|l<<19)^(l>>>22|l<<10),j=l&b^l&p^b&p,O=C+j|0;T=y,y=h,h=d,d=k+S|0,k=p,p=b,b=l,l=S+O|0}t[0]+=l,t[1]+=b,t[2]+=p,t[3]+=k,t[4]+=d,t[5]+=h,t[6]+=y,t[7]+=T}let x=new Uint8Array(32),V=new DataView(x.buffer);for(let f=0;f<8;f++)V.setUint32(f*4,t[f]);return x}var B=e=>new TextEncoder().encode(e);function J(e,t){let r=e.length>64?m(e):e,o=new Uint8Array(64);o.set(r),r=o;let a=new Uint8Array(64+t.length),i=new Uint8Array(96);for(let s=0;s<64;s++)a[s]=r[s]^54,i[s]=r[s]^92;return a.set(t,64),i.set(m(a),64),m(i)}var G="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";function Q(e,t){let r="",o=0,a=0;for(let i of e){for(o=o<<8|i,a+=8;a>=5&&r.length<t;)r+=G[o>>>a-5&31],a-=5;if(o&=(1<<a)-1,r.length>=t)break}return r}var X=e=>e.replace(/(.{4})(?=.)/g,"$1-");function v(e){return e.toUpperCase().replace(/[^0-9A-Z]/g,"")}function I(e,t){let r=new Uint8Array(e.match(/../g).map(o=>parseInt(o,16)));return X(Q(J(r,B(`tadbir-karne|key|v1|${v(t)}`)),12))}function M(e){return v(e).length===8}var H=!0,Y="bef86b3f17bf1d97",U="tadbir-karne-secret",Z=e=>Array.from(e,t=>t.toString(16).padStart(2,"0")).join(""),K=e=>/^[0-9a-f]{64}$/.test(e)&&Z(m(new TextEncoder().encode(`tadbir-karne|fingerprint|${e}`))).slice(0,16)===Y;function E(){try{let e=localStorage.getItem(U);return e&&K(e)?e:null}catch{return null}}function D(e){var r,o;let t=((o=(r=e.match(/[0-9a-f]{64}/i))==null?void 0:r[0])!=null?o:e.replace(/\s+/g,"")).toLowerCase();if(!K(t))return!1;try{return localStorage.setItem(U,t),!0}catch{return!1}}function N(){try{localStorage.removeItem(U)}catch{}}var n=e=>document.getElementById(e),R="tadbir-karne-ventes",$=()=>{var e;try{return JSON.parse((e=localStorage.getItem(R))!=null?e:"[]")}catch{return[]}},q=e=>{try{localStorage.setItem(R,JSON.stringify(e))}catch{}},L=e=>v(e).replace(/(.{4})(?=.)/g,"$1-"),w=e=>e.replace(/[&<>"]/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[t]);function F(){let e=$();n("count").textContent=String(e.length),n("sales").innerHTML=e.length===0?'<li class="empty">Aucune vente not\xE9e pour le moment.</li>':e.slice().reverse().map(t=>`<li><span><b>${w(t.name||"Sans nom")}</b><small>${new Date(t.at).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})} \xB7 code <span style="white-space:nowrap">${w(t.code)}</span></small></span><code>${w(t.key)}</code></li>`).join("")}function z(){let e=n("code").value,t=n("out");if(!M(e)){t.className="out err",t.innerHTML="Le code doit avoir 8 lettres/chiffres (ex. K7M2-Q4XP).";return}let r=E();if(!r){A();return}let o=I(r,e),a=n("name").value.trim().slice(0,60);t.className="out ok",t.innerHTML=`<small>Cl\xE9 pour ${w(L(e))}</small><b id="key">${o}</b><div class="row"><button id="copy">Copier la cl\xE9</button><button id="copymsg" class="ghost">Copier le message</button></div>`;let i=$();i.some(x=>x.code===L(e))||(i.push({at:new Date().toISOString(),name:a,code:L(e),key:o}),q(i)),F();let s=`Salam${a?" "+a:""}, voici votre cl\xE9 Tadbir Karn\xE9 : ${o}
+Tapez-la dans l'application puis \xAB Activer \xBB. Merci !`;n("copy").onclick=()=>{var x;return(x=navigator.clipboard)==null?void 0:x.writeText(o).then(()=>n("copy").textContent="Copi\xE9 \u2713")},n("copymsg").onclick=()=>{var x;return(x=navigator.clipboard)==null?void 0:x.writeText(s).then(()=>n("copymsg").textContent="Copi\xE9 \u2713")}}n("go").addEventListener("click",z);n("code").addEventListener("keydown",e=>{e.key==="Enter"&&z()});n("export").addEventListener("click",()=>{var t;let e=$().map(r=>`${new Date(r.at).toLocaleDateString("fr-FR")} \xB7 ${r.name||"Sans nom"} \xB7 code ${r.code} \xB7 cl\xE9 ${r.key}`).join(`
+`);(t=navigator.clipboard)==null||t.writeText(e||"Aucune vente").then(()=>n("export").textContent="Copi\xE9 \u2713",()=>{})});function A(){let e=!!E();n("setup").hidden=e,n("main").hidden=!e,n("sales-card").hidden=!e,n("forget").hidden=!H||!e}n("save-secret").addEventListener("click",()=>{let e=n("setup-msg");D(n("secret").value)?(n("secret").value="",A()):(e.textContent="Ce n'est pas votre code secret. Copiez-le en entier depuis le fichier \xAB Code-secret-Tadbir-Karne.txt \xBB.",e.hidden=!1)});n("forget").addEventListener("click",()=>{n("forget").dataset.sure?(N(),A(),n("forget").textContent="Retirer le secret de ce t\xE9l\xE9phone",delete n("forget").dataset.sure):(n("forget").dataset.sure="1",n("forget").textContent="S\xFBr ? Touchez encore pour retirer")});A();F();})();
+</script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
+</body>
+</html>
